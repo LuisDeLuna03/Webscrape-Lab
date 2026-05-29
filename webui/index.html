@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starlink WebUI</title>
+  <style>
+    :root {
+      --bg: #020912;
+      --surface: #061025;
+      --card: #081627;
+      --border: #16283f;
+      --accent: #00caff;
+      --purple: #7b5fff;
+      --green: #00e8a2;
+      --orange: #ffb347;
+      --red: #ff4d6d;
+      --text: #ddeeff;
+      --muted: #6c8bb1;
+      --mono: 'Space Mono', monospace;
+      --sans: 'Inter', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, rgba(0, 202, 255, 0.12), transparent 24%), var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1.25rem;
+      align-items: start;
+      margin-bottom: 2rem;
+    }
+
+    .hero {
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .page-title {
+      font-size: clamp(2.2rem, 4vw, 3.6rem);
+      line-height: 1.05;
+      max-width: 10ch;
+    }
+
+    .hero-desc {
+      color: var(--muted);
+      max-width: 640px;
+    }
+
+    .control-bar {
+      display: grid;
+      gap: 0.95rem;
+      min-width: 280px;
+    }
+
+    .control-group {
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .control-group label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    select,
+    button {
+      font: inherit;
+      border-radius: 14px;
+      min-height: 46px;
+      transition: all 0.22s ease;
+    }
+
+    select {
+      width: 100%;
+      padding: 0 14px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    select:focus,
+    button:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(0, 202, 255, 0.18);
+    }
+
+    button {
+      border: 1px solid transparent;
+      color: var(--text);
+      background: var(--card);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-color: transparent;
+      color: #07121f;
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1.75rem;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.35rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.95rem;
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .stat-card p {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) 1fr;
+      gap: 1.25rem;
+      margin-top: 1.75rem;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 1.6rem;
+      display: grid;
+      gap: 1.15rem;
+      box-shadow: 0 30px 55px rgba(0, 0, 0, 0.16);
+    }
+
+    .panel-card h2 {
+      margin: 0;
+      color: var(--text);
+      font-size: 1.05rem;
+    }
+
+    .panel-card p,
+    .panel-card li,
+    .panel-card div {
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .snapshot-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.7rem;
+    }
+
+    .snapshot-list li {
+      padding: 0.95rem 1rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.92rem;
+    }
+
+    .period-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.6rem;
+    }
+
+    .period-button {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      padding: 0.7rem 1rem;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      transition: all 0.22s ease;
+    }
+
+    .period-button:hover {
+      border-color: rgba(0, 202, 255, 0.35);
+      color: var(--accent);
+    }
+
+    .period-button.active {
+      background: var(--accent);
+      color: #07121f;
+      border-color: var(--accent);
+      box-shadow: 0 14px 28px rgba(0, 202, 255, 0.18);
+    }
+
+    .chart-card {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .chart-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 1.05rem;
+    }
+
+    .chart-subtitle {
+      color: var(--muted);
+      margin-top: 0.45rem;
+      font-size: 0.92rem;
+    }
+
+    .chart-frame {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 0.85rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+    }
+
+    .legend-dot.peak {
+      background: var(--green);
+    }
+
+    .chart-grid-container {
+      display: flex;
+      width: 100%;
+      min-height: 320px;
+      max-height: 52vh;
+      overflow: hidden;
+    }
+
+    .chart-y-axis {
+      width: 62px;
+      display: grid;
+      grid-template-rows: repeat(5, 1fr);
+      padding: 18px 12px 18px 18px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .chart-view {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: hidden;
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+      height: min(52vh, 520px);
+      min-height: 280px;
+    }
+
+    .chart-grid {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      min-height: 100%;
+      height: 100%;
+      padding: 18px 14px 12px;
+      width: max-content;
+    }
+
+    .chart-grid-inner {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 100%;
+    }
+
+    .bar {
+      width: 24px;
+      min-width: 24px;
+      border-radius: 14px 14px 6px 6px;
+      background: linear-gradient(180deg, var(--accent) 0%, var(--purple) 100%);
+      position: relative;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      z-index: 1;
+    }
+
+    .bar.peak {
+      background: linear-gradient(180deg, var(--green) 0%, var(--accent) 100%);
+      box-shadow: 0 0 0 3px rgba(0, 232, 162, 0.12);
+    }
+
+    .bar:hover {
+      transform: translateY(-8px);
+      opacity: 0.95;
+    }
+
+    .bar span {
+      display: none;
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translate(-50%, -10px);
+      white-space: nowrap;
+      background: rgba(10, 18, 34, 0.98);
+      padding: 0.65rem 0.9rem;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 0.82rem;
+      z-index: 20;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.3);
+    }
+
+    .bar:hover span {
+      display: block;
+    }
+
+    .x-axis {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px 0;
+      width: max-content;
+      overflow: visible;
+      color: var(--muted);
+      font-size: 0.78rem;
+      min-height: 48px;
+    }
+
+    .x-axis-label {
+      width: 42px;
+      text-align: center;
+      transform: rotate(-45deg);
+      transform-origin: center bottom;
+      white-space: nowrap;
+      opacity: 0.85;
+    }
+
+    .table-section {
+      margin-top: 1.4rem;
+      display: grid;
+      gap: 1rem;
+      overflow-x: auto;
+    }
+
+    .table-section table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.2);
+      background: var(--surface);
+    }
+
+    tbody tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    thead {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    th {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(8px);
+      z-index: 2;
+    }
+
+    td:last-child {
+      min-width: 160px;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    .no-data {
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 1040px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-grid-container {
+        min-height: 280px;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .topbar,
+      .chart-header,
+      .control-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      select,
+      button {
+        width: 100%;
+      }
+
+      .page {
+        padding: 1.5rem 1rem 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="hero">
+        <p class="eyebrow">Starlink scraper dashboard</p>
+        <h1 class="page-title">Interactive usage insights</h1>
+        <p class="hero-desc">Pick a saved Starlink snapshot, inspect extracted daily usage, filter by billing period, and download CSV exports directly from the browser.</p>
+      </div>
+
+      <div class="control-bar">
+        <div class="control-group">
+          <label for="inputFile">Snapshot source</label>
+          <select id="inputFile"></select>
+        </div>
+        <button id="refreshButton" class="primary">Reload snapshots</button>
+        <button id="downloadCsvButton" class="secondary">Download filtered CSV</button>
+        <button id="openReport" class="secondary">Open latest report</button>
+      </div>
+    </div>
+
+    <div class="summary-grid" id="summary"></div>
+
+    <div class="dashboard-grid">
+      <section class="panel-card">
+        <div>
+          <h2>Snapshot details</h2>
+          <p id="statusText">Loading latest snapshot data...</p>
+        </div>
+
+        <div class="control-group">
+          <label>Available periods</label>
+          <div id="availablePeriods">None discovered yet</div>
+        </div>
+
+        <div class="control-group">
+          <label>Selected billing period</label>
+          <div id="selectedRange">All</div>
+          <div id="periodCounts" class="note"></div>
+        </div>
+
+        <div class="control-group">
+          <label>Loaded snapshots</label>
+          <ul id="snapshotList" class="snapshot-list"></ul>
+        </div>
+
+        <p class="note">Use the dropdown to switch between combined mode and individual snapshot files. Period buttons update the chart and CSV export target.</p>
+      </section>
+
+      <section class="panel-card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="chart-title">Daily usage chart</h2>
+            <p id="chartInfo" class="chart-subtitle">Waiting for data...</p>
+            <p id="reportedTotalText" class="chart-subtitle"></p>
+            <p id="comparisonText" class="chart-subtitle"></p>
+            <div id="chartLegend" class="chart-legend"></div>
+          </div>
+          <div id="periodSelector" class="period-row"></div>
+        </div>
+
+        <div class="chart-frame">
+          <div class="chart-grid-container">
+            <div class="chart-y-axis" id="yAxisLabels"></div>
+            <div class="chart-view">
+              <div class="chart-grid" id="barGrid"></div>
+              <div class="x-axis" id="xAxisLabels"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="table-section panel-card">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title">Daily usage details</h2>
+          <p id="tableSummary" class="chart-subtitle">No filter applied</p>
+        </div>
+      </div>
+
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="usageTable"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const summary = document.getElementById('summary');
+    const periodSelector = document.getElementById('periodSelector');
+    const selectedRange = document.getElementById('selectedRange');
+    const periodCounts = document.getElementById('periodCounts');
+    const availablePeriods = document.getElementById('availablePeriods');
+    const barGrid = document.getElementById('barGrid');
+    const xAxisLabels = document.getElementById('xAxisLabels');
+    const yAxisLabels = document.getElementById('yAxisLabels');
+    const chartInfo = document.getElementById('chartInfo');
+    const reportedTotalText = document.getElementById('reportedTotalText');
+    const comparisonText = document.getElementById('comparisonText');
+    const statusText = document.getElementById('statusText');
+    const tableSummary = document.getElementById('tableSummary');
+    const usageTable = document.getElementById('usageTable');
+    const refreshButton = document.getElementById('refreshButton');
+    const inputFile = document.getElementById('inputFile');
+    const openReport = document.getElementById('openReport');
+    const downloadCsvButton = document.getElementById('downloadCsvButton');
+    const snapshotList = document.getElementById('snapshotList');
+
+    let currentRows = [];
+    let filteredRows = [];
+    let currentPeriods = [];
+    let currentFile = 'all';
+    let currentPeriod = 'All';
+    let currentReportedTotal = '';
+    let latestReportPath = '';
+
+    function formatNumber(value) {
+      return Number(value).toLocaleString('en-US', { maximumFractionDigits: 3 });
+    }
+
+    async function loadSnapshotList() {
+      const response = await fetch('/api/list');
+      if (!response.ok) {
+        throw new Error('Unable to load snapshot list');
+      }
+      const data = await response.json();
+      inputFile.innerHTML = '';
+      data.files.forEach((file, index) => {
+        const option = document.createElement('option');
+        option.value = file;
+        option.textContent = file === 'all' ? 'All snapshots (combined)' : file;
+        if (index === 0) option.selected = true;
+        inputFile.appendChild(option);
+      });
+    }
+
+    async function loadData() {
+      currentFile = inputFile.value || 'all';
+      const url = `/api/extract?input_html=${encodeURIComponent(currentFile)}`;
+      statusText.textContent = `Loading ${currentFile}...`;
+      chartInfo.textContent = 'Loading data...';
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Failed to load ${currentFile}: ${response.statusText}`);
+        }
+        const data = await response.json();
+        currentRows = data.rows || [];
+        currentPeriods = data.periods && data.periods.length ? ['All', ...data.periods] : ['All'];
+        currentPeriod = 'All';
+        filteredRows = currentRows;
+        latestReportPath = data.input_html.toLowerCase() === 'all'
+          ? 'combined_usage_report.html'
+          : `${data.input_html.replace(/\.html$/i, '')}_usage_report.html`;
+
+        renderSummary(filteredRows);
+        renderSnapshotList(data.snapshot_info || []);
+        renderPeriodButtons(currentPeriods);
+        renderBars(filteredRows);
+        renderTable(filteredRows);
+        renderPeriodCounts(filteredRows);
+        renderChartLegend();
+
+        availablePeriods.textContent = data.periods && data.periods.length ? data.periods.join(', ') : 'None';
+        selectedRange.textContent = 'All';
+        currentReportedTotal = data.total_usage_text || '';
+        const extractedTotal = filteredRows.reduce((sum, row) => sum + row.usage_gb, 0);
+        chartInfo.textContent = data.input_html.toLowerCase() === 'all'
+          ? `Combined dataset: ${currentRows.length} rows from ${data.snapshot_info.length} snapshots.`
+          : `${currentRows.length} rows loaded from ${currentFile}`;
+        reportedTotalText.textContent = currentReportedTotal
+          ? `Reported total: ${currentReportedTotal}`
+          : '';
+        if (currentReportedTotal && currentPeriod === 'All') {
+          const reportedValue = Number(currentReportedTotal.replace(/[^0-9.]/g, ''));
+          const diff = extractedTotal - reportedValue;
+          comparisonText.textContent = `Extracted total: ${formatNumber(extractedTotal)} GB (${diff >= 0 ? '+' : ''}${formatNumber(diff)} GB difference)`;
+        } else {
+          comparisonText.textContent = '';
+        }
+        tableSummary.textContent = `${filteredRows.length} records shown`;
+        statusText.textContent = currentFile === 'all' ? 'Combined snapshot view' : `Loaded ${currentFile}`;
+        downloadCsvButton.disabled = currentRows.length === 0;
+      } catch (error) {
+        statusText.textContent = error.message;
+        chartInfo.textContent = 'Unable to initialize dashboard.';
+        barGrid.innerHTML = '<div class="no-data">Unable to render chart.</div>';
+        xAxisLabels.innerHTML = '';
+      }
+    }
+
+    function renderSnapshotList(data) {
+      snapshotList.innerHTML = '';
+      if (!data.length) {
+        snapshotList.innerHTML = '<li>No snapshot metadata available.</li>';
+        return;
+      }
+      data.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = `${item.file}: ${item.rows} rows${item.period ? ` — ${item.period}` : ''}`;
+        snapshotList.appendChild(li);
+      });
+    }
+
+    function renderSummary(rows) {
+      const totalUsage = rows.reduce((sum, row) => sum + row.usage_gb, 0);
+      const averageUsage = rows.length ? totalUsage / rows.length : 0;
+      const peakUsage = rows.length ? Math.max(...rows.map(row => row.usage_gb)) : 0;
+      summary.innerHTML = `
+        <div class="stat-card"><strong>Total usage</strong><p class="metric">${formatNumber(totalUsage)} GB</p></div>
+        <div class="stat-card"><strong>Peak daily use</strong><p class="metric">${formatNumber(peakUsage)} GB</p></div>
+        <div class="stat-card"><strong>Days captured</strong><p class="metric">${rows.length}</p></div>
+        <div class="stat-card"><strong>Average daily</strong><p class="metric">${formatNumber(averageUsage)} GB</p></div>
+      `;
+    }
+
+    function renderPeriodButtons(periods) {
+      periodSelector.innerHTML = '';
+      periods.forEach(period => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'period-button';
+        button.textContent = period;
+        if (period === currentPeriod) {
+          button.classList.add('active');
+        }
+        button.addEventListener('click', () => {
+          currentPeriod = period;
+          document.querySelectorAll('.period-button').forEach(el => el.classList.remove('active'));
+          button.classList.add('active');
+          selectedRange.textContent = period;
+          applyFilter();
+        });
+        periodSelector.appendChild(button);
+      });
+    }
+
+    function applyFilter() {
+      filteredRows = currentPeriod === 'All'
+        ? currentRows
+        : currentRows.filter(row => row.period === currentPeriod);
+      renderSummary(filteredRows);
+      renderBars(filteredRows);
+      renderTable(filteredRows);
+      renderPeriodCounts(filteredRows);
+      tableSummary.textContent = `${filteredRows.length} records shown`;
+      chartInfo.textContent = currentPeriod === 'All'
+        ? `${currentRows.length} rows total`
+        : `${filteredRows.length} rows for ${currentPeriod}`;
+      if (currentPeriod !== 'All') {
+        comparisonText.textContent = '';
+      } else if (currentReportedTotal) {
+        const extractedTotal = filteredRows.reduce((sum, row) => sum + row.usage_gb, 0);
+        const reportedValue = Number(currentReportedTotal.replace(/[^0-9.]/g, ''));
+        const diff = extractedTotal - reportedValue;
+        comparisonText.textContent = `Extracted total: ${formatNumber(extractedTotal)} GB (${diff >= 0 ? '+' : ''}${formatNumber(diff)} GB difference)`;
+      }
+    }
+
+    function renderBars(rows) {
+      barGrid.innerHTML = '';
+      xAxisLabels.innerHTML = '';
+      if (!rows.length) {
+        barGrid.innerHTML = '<div class="no-data">No data matches the selected period.</div>';
+        yAxisLabels.innerHTML = '';
+        return;
+      }
+      const maxValue = Math.max(...rows.map(row => row.usage_gb)) || 1;
+      const peakValue = Math.max(...rows.map(row => row.usage_gb));
+      renderYAxisLabels(maxValue);
+      renderXAxisLabels(rows);
+      const inner = document.createElement('div');
+      inner.className = 'chart-grid-inner';
+      rows.forEach(row => {
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        if (row.usage_gb === peakValue) {
+          bar.classList.add('peak');
+        }
+        bar.style.height = `${Math.max(4, (row.usage_gb / maxValue) * 100)}%`;
+        const label = document.createElement('span');
+        label.textContent = `${row.period || 'Period'} · Day ${row.day}: ${formatNumber(row.usage_gb)} GB`;
+        bar.appendChild(label);
+        inner.appendChild(bar);
+      });
+      barGrid.appendChild(inner);
+    }
+
+    function renderYAxisLabels(maxValue) {
+      yAxisLabels.innerHTML = '';
+      const steps = 4;
+      for (let i = steps; i >= 0; i--) {
+        const label = document.createElement('div');
+        label.textContent = `${formatNumber((maxValue * i) / steps)} GB`;
+        yAxisLabels.appendChild(label);
+      }
+    }
+
+    function renderXAxisLabels(rows) {
+      xAxisLabels.innerHTML = '';
+      const total = rows.length;
+      const step = total > 24 ? 3 : total > 16 ? 2 : 1;
+      rows.forEach((row, index) => {
+        const cell = document.createElement('div');
+        cell.className = 'x-axis-label';
+        const show = index % step === 0 || index === total - 1 || index === 1;
+        if (show) {
+          const periodLabel = row.period ? row.period.split('-')[0] : '';
+          cell.textContent = total > 16 ? `${periodLabel ? periodLabel + ' ' : ''}Day ${row.day}` : `Day ${row.day}`;
+        } else {
+          cell.textContent = '';
+        }
+        xAxisLabels.appendChild(cell);
+      });
+    }
+
+    function renderChartLegend() {
+      if (!document.getElementById('chartLegend')) return;
+      document.getElementById('chartLegend').innerHTML = `
+        <span class="legend-item"><span class="legend-dot"></span> Daily usage</span>
+        <span class="legend-item"><span class="legend-dot peak"></span> Highest day</span>
+      `;
+    }
+
+    function renderPeriodCounts(rows) {
+      if (!periodCounts) return;
+      if (!rows.some(row => row.period)) {
+        periodCounts.textContent = '';
+        return;
+      }
+
+      if (currentPeriod === 'All') {
+        const counts = rows.reduce((acc, row) => {
+          const key = row.period || 'Unknown';
+          acc[key] = (acc[key] || 0) + 1;
+          return acc;
+        }, {});
+        const labels = Object.entries(counts)
+          .map(([period, count]) => `${period}: ${count} days`)
+          .join(' · ');
+        periodCounts.textContent = `Period counts — ${labels}`;
+      } else {
+        periodCounts.textContent = `Showing ${rows.length} days for ${currentPeriod}`;
+      }
+    }
+
+    function renderTable(rows) {
+      usageTable.innerHTML = '';
+      const includePeriod = rows.some(row => row.period);
+      const includeSource = rows.some(row => row.source_file);
+      const showChartX = rows.some(row => row.chart_x != null);
+      const headers = ['Day', 'Usage (GB)', showChartX ? 'Chart X' : 'Height (px)'];
+      if (includePeriod) headers.push('Billing period');
+      if (includeSource) headers.push('Snapshot source');
+      const headerRow = document.createElement('tr');
+      headerRow.innerHTML = headers.map(text => `<th>${text}</th>`).join('');
+      document.getElementById('tableHead').innerHTML = headerRow.outerHTML;
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        const cells = [
+          `<td>${row.day}</td>`,
+          `<td>${formatNumber(row.usage_gb)}</td>`,
+          `<td>${showChartX ? formatNumber(row.chart_x) : row.height_px}</td>`
+        ];
+        if (includePeriod) cells.push(`<td>${row.period || '-'}</td>`);
+        if (includeSource) cells.push(`<td>${row.source_file || '-'}</td>`);
+        tr.innerHTML = cells.join('');
+        usageTable.appendChild(tr);
+      });
+    }
+
+    function downloadCurrentCsv() {
+      const periodParam = currentPeriod === 'All' ? 'all' : currentPeriod;
+      const url = `/api/csv?input_html=${encodeURIComponent(currentFile)}&period=${encodeURIComponent(periodParam)}`;
+      window.location.assign(url);
+    }
+
+    refreshButton.addEventListener('click', loadData);
+    openReport.addEventListener('click', () => {
+      if (latestReportPath) {
+        window.open(latestReportPath, '_blank');
+      }
+    });
+    downloadCsvButton.addEventListener('click', downloadCurrentCsv);
+    inputFile.addEventListener('change', loadData);
+
+    (async () => {
+      try {
+        await loadSnapshotList();
+        await loadData();
+      } catch (error) {
+        statusText.textContent = error.message;
+        chartInfo.textContent = 'Unable to initialize dashboard.';
+      }
+    })();
+  </script>
+</body>
+</html>

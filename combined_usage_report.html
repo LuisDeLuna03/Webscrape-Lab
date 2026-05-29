@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starlink Daily Data Usage</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 24px; background: #f4f6f8; color: #111; }
+    .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 12px 30px rgba(15,23,42,.08); max-width: 900px; margin: 0 auto 24px; }
+    h1 { margin-top: 0; font-size: 28px; }
+    .summary { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 24px; }
+    .summary div { background: #eef2ff; border-radius: 10px; padding: 16px; }
+    .summary strong { display: block; margin-bottom: 8px; color: #1d4ed8; }
+    .chart-wrapper { display: grid; gap: 20px; }
+    .month-selector { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .month-button { border: 1px solid #cbd5e1; background: #fff; color: #111827; padding: 7px 12px; border-radius: 999px; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+    .month-button:hover { background: #eff6ff; border-color: #93c5fd; }
+    .month-button.active { background: #2563eb; color: white; border-color: #1d4ed8; }
+    .selected-range { color: #1f2937; font-size: 0.95rem; margin-bottom: 8px; }
+    .bar-grid { display: flex; align-items: flex-end; gap: 4px; height: 280px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; overflow-x: auto; }
+    .bar { flex: 1 1 14px; min-width: 14px; background: linear-gradient(180deg, #2563eb, #60a5fa); border-radius: 6px 6px 0 0; position: relative; }
+    .bar span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11px; color: #111827; white-space: nowrap; margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #eef2ff; }
+    .note { color: #475569; font-size: 0.95rem; margin-top: 16px; }
+    a.button { display: inline-block; margin-top: 8px; padding: 10px 14px; background: #2563eb; color: white; border-radius: 10px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Starlink Daily Data Usage</h1>
+    <div class="summary">
+      <div><strong>Total chart usage</strong><span>2501.0002 GB</span></div>
+      <div><strong>Reported total usage</strong><span>Combined snapshot extraction</span></div>
+      <div><strong>Days extracted</strong><span>194</span></div>
+      <div><strong>Extraction time</strong><span>2026-05-29 22:02 UTC</span></div>
+    </div>
+    <div class="chart-wrapper">
+      <div><strong>Daily usage histogram</strong></div>
+      <div class="month-selector" id="monthSelector"></div>
+      <div class="selected-range" id="selectedRange">Selected billing range: <strong>None</strong></div>
+      <div class="bar-grid" id="barGrid"></div>
+      <div class="note">Usage values are extracted from the saved Starlink HTML chart and converted from pixel scale. Actual reported totals may vary slightly.</div>
+      <div class="note">Available month tabs from snapshot: <span id="availableMonths"></span></div>
+    </div>
+    <div class="card" style="margin-top:24px;">
+      <h2>Daily usage table</h2>
+      <table>
+        <thead>
+          <tr><th>Day</th><th>Usage (GB)</th><th>Chart height (px)</th></tr>
+        </thead>
+        <tbody id="usageTable"></tbody>
+      </table>
+      <a class="button" href="combined_daily_usage.csv" download>Download CSV</a>
+    </div>
+  </div>
+  <script>
+    const rows = [
+  {
+    "date": "11/17/25",
+    "day": 1,
+    "height_px": 49.0,
+    "chart_x": 42.56,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 17.5729
+  },
+  {
+    "date": "11/18/25",
+    "day": 2,
+    "height_px": 37.0,
+    "chart_x": 51.46,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 13.2694
+  },
+  {
+    "date": "11/19/25",
+    "day": 3,
+    "height_px": 19.0,
+    "chart_x": 60.36,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 6.814
+  },
+  {
+    "date": "11/20/25",
+    "day": 4,
+    "height_px": 34.0,
+    "chart_x": 69.26,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 12.1935
+  },
+  {
+    "date": "11/21/25",
+    "day": 5,
+    "height_px": 28.0,
+    "chart_x": 78.16,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 10.0417
+  },
+  {
+    "date": "11/22/25",
+    "day": 6,
+    "height_px": 18.0,
+    "chart_x": 87.06,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 6.4554
+  },
+  {
+    "date": "11/23/25",
+    "day": 7,
+    "height_px": 48.0,
+    "chart_x": 95.96000000000001,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 17.2143
+  },
+  {
+    "date": "11/24/25",
+    "day": 8,
+    "height_px": 65.0,
+    "chart_x": 104.86000000000001,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 23.311
+  },
+  {
+    "date": "11/25/25",
+    "day": 9,
+    "height_px": 37.0,
+    "chart_x": 113.76,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 13.2694
+  },
+  {
+    "date": "11/26/25",
+    "day": 10,
+    "height_px": 52.0,
+    "chart_x": 122.66000000000001,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 18.6488
+  },
+  {
+    "date": "11/27/25",
+    "day": 11,
+    "height_px": 38.0,
+    "chart_x": 131.56,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 13.628
+  },
+  {
+    "date": "11/28/25",
+    "day": 12,
+    "height_px": 44.0,
+    "chart_x": 140.46,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 15.7798
+  },
+  {
+    "date": "11/29/25",
+    "day": 13,
+    "height_px": 32.0,
+    "chart_x": 149.36,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 11.4762
+  },
+  {
+    "date": "11/30/25",
+    "day": 14,
+    "height_px": 62.0,
+    "chart_x": 158.26,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 22.2351
+  },
+  {
+    "date": "12/1/25",
+    "day": 15,
+    "height_px": 34.0,
+    "chart_x": 167.16000000000003,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 12.1935
+  },
+  {
+    "date": "12/2/25",
+    "day": 16,
+    "height_px": 40.0,
+    "chart_x": 176.06,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 14.3452
+  },
+  {
+    "date": "12/3/25",
+    "day": 17,
+    "height_px": 41.0,
+    "chart_x": 184.96,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 14.7039
+  },
+  {
+    "date": "12/4/25",
+    "day": 18,
+    "height_px": 36.0,
+    "chart_x": 193.86,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 12.9107
+  },
+  {
+    "date": "12/5/25",
+    "day": 19,
+    "height_px": 42.0,
+    "chart_x": 202.76000000000002,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 15.0625
+  },
+  {
+    "date": "12/6/25",
+    "day": 20,
+    "height_px": 52.0,
+    "chart_x": 211.66,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 18.6488
+  },
+  {
+    "date": "12/7/25",
+    "day": 21,
+    "height_px": 55.0,
+    "chart_x": 220.56,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 19.7247
+  },
+  {
+    "date": "12/8/25",
+    "day": 22,
+    "height_px": 40.0,
+    "chart_x": 229.46,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 14.3452
+  },
+  {
+    "date": "12/9/25",
+    "day": 23,
+    "height_px": 28.0,
+    "chart_x": 238.36,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 10.0417
+  },
+  {
+    "date": "12/10/25",
+    "day": 24,
+    "height_px": 39.0,
+    "chart_x": 247.26000000000002,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 13.9866
+  },
+  {
+    "date": "12/11/25",
+    "day": 25,
+    "height_px": 27.0,
+    "chart_x": 256.16,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 9.683
+  },
+  {
+    "date": "12/12/25",
+    "day": 26,
+    "height_px": 39.0,
+    "chart_x": 265.06,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 13.9866
+  },
+  {
+    "date": "12/13/25",
+    "day": 27,
+    "height_px": 62.0,
+    "chart_x": 273.96000000000004,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 22.2351
+  },
+  {
+    "date": "12/14/25",
+    "day": 28,
+    "height_px": 125.0,
+    "chart_x": 282.86,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 44.8289
+  },
+  {
+    "date": "12/15/25",
+    "day": 29,
+    "height_px": 93.0,
+    "chart_x": 291.76,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 33.3527
+  },
+  {
+    "date": "12/16/25",
+    "day": 30,
+    "height_px": 28.0,
+    "chart_x": 300.66,
+    "period": "Nov-Dec",
+    "period_order": 0,
+    "source_file": "Starlink_account_Nov-Dec.html",
+    "usage_gb": 10.0417
+  },
+  {
+    "date": "12/17/25",
+    "day": 1,
+    "height_px": 65.0,
+    "chart_x": 41.47096774193548,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 18.4223
+  },
+  {
+    "date": "12/18/25",
+    "day": 2,
+    "height_px": 78.0,
+    "chart_x": 50.148387096774194,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 22.1067
+  },
+  {
+    "date": "12/19/25",
+    "day": 3,
+    "height_px": 51.0,
+    "chart_x": 58.825806451612905,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 14.4544
+  },
+  {
+    "date": "12/20/25",
+    "day": 4,
+    "height_px": 50.0,
+    "chart_x": 67.50322580645161,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 14.171
+  },
+  {
+    "date": "12/21/25",
+    "day": 5,
+    "height_px": 88.0,
+    "chart_x": 76.18064516129033,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 24.9409
+  },
+  {
+    "date": "12/22/25",
+    "day": 6,
+    "height_px": 61.0,
+    "chart_x": 84.85806451612903,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 17.2886
+  },
+  {
+    "date": "12/23/25",
+    "day": 7,
+    "height_px": 72.0,
+    "chart_x": 93.53548387096774,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 20.4062
+  },
+  {
+    "date": "12/24/25",
+    "day": 8,
+    "height_px": 67.0,
+    "chart_x": 102.21290322580646,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 18.9891
+  },
+  {
+    "date": "12/25/25",
+    "day": 9,
+    "height_px": 43.0,
+    "chart_x": 110.89032258064516,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 12.187
+  },
+  {
+    "date": "12/26/25",
+    "day": 10,
+    "height_px": 91.0,
+    "chart_x": 119.56774193548387,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 25.7912
+  },
+  {
+    "date": "12/27/25",
+    "day": 11,
+    "height_px": 80.0,
+    "chart_x": 128.24516129032259,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 22.6736
+  },
+  {
+    "date": "12/28/25",
+    "day": 12,
+    "height_px": 72.0,
+    "chart_x": 136.9225806451613,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 20.4062
+  },
+  {
+    "date": "12/29/25",
+    "day": 13,
+    "height_px": 69.0,
+    "chart_x": 145.6,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 19.556
+  },
+  {
+    "date": "12/30/25",
+    "day": 14,
+    "height_px": 125.0,
+    "chart_x": 154.2774193548387,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 35.4275
+  },
+  {
+    "date": "12/31/25",
+    "day": 15,
+    "height_px": 84.0,
+    "chart_x": 162.9548387096774,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 23.8073
+  },
+  {
+    "date": "1/1/26",
+    "day": 16,
+    "height_px": 55.0,
+    "chart_x": 171.63225806451612,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 15.5881
+  },
+  {
+    "date": "1/2/26",
+    "day": 17,
+    "height_px": 63.0,
+    "chart_x": 180.30967741935484,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 17.8554
+  },
+  {
+    "date": "1/3/26",
+    "day": 18,
+    "height_px": 119.0,
+    "chart_x": 188.98709677419356,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 33.7269
+  },
+  {
+    "date": "1/4/26",
+    "day": 19,
+    "height_px": 92.0,
+    "chart_x": 197.66451612903225,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 26.0746
+  },
+  {
+    "date": "1/5/26",
+    "day": 20,
+    "height_px": 75.0,
+    "chart_x": 206.34193548387097,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 21.2565
+  },
+  {
+    "date": "1/6/26",
+    "day": 21,
+    "height_px": 73.0,
+    "chart_x": 215.0193548387097,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 20.6896
+  },
+  {
+    "date": "1/7/26",
+    "day": 22,
+    "height_px": 29.0,
+    "chart_x": 223.69677419354838,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 8.2192
+  },
+  {
+    "date": "1/8/26",
+    "day": 23,
+    "height_px": 70.0,
+    "chart_x": 232.3741935483871,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 19.8394
+  },
+  {
+    "date": "1/9/26",
+    "day": 24,
+    "height_px": 48.0,
+    "chart_x": 241.05161290322582,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 13.6041
+  },
+  {
+    "date": "1/10/26",
+    "day": 25,
+    "height_px": 55.0,
+    "chart_x": 249.7290322580645,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 15.5881
+  },
+  {
+    "date": "1/11/26",
+    "day": 26,
+    "height_px": 32.0,
+    "chart_x": 258.4064516129032,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 9.0694
+  },
+  {
+    "date": "1/12/26",
+    "day": 27,
+    "height_px": 25.0,
+    "chart_x": 267.083870967742,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 7.0855
+  },
+  {
+    "date": "1/13/26",
+    "day": 28,
+    "height_px": 37.0,
+    "chart_x": 275.76129032258063,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 10.4865
+  },
+  {
+    "date": "1/14/26",
+    "day": 29,
+    "height_px": 29.0,
+    "chart_x": 284.43870967741935,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 8.2192
+  },
+  {
+    "date": "1/15/26",
+    "day": 30,
+    "height_px": 23.0,
+    "chart_x": 293.1161290322581,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 6.5187
+  },
+  {
+    "date": "1/16/26",
+    "day": 31,
+    "height_px": 9.0,
+    "chart_x": 301.79354838709673,
+    "period": "Dec-Jan",
+    "period_order": 1,
+    "source_file": "Starlink_account_Dec-Jan.html",
+    "usage_gb": 2.5508
+  },
+  {
+    "date": "1/17/26",
+    "day": 1,
+    "height_px": 109.0,
+    "chart_x": 40.49677419354839,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 12.4997
+  },
+  {
+    "date": "1/18/26",
+    "day": 2,
+    "height_px": 51.0,
+    "chart_x": 49.23870967741936,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 5.8485
+  },
+  {
+    "date": "1/19/26",
+    "day": 3,
+    "height_px": 64.0,
+    "chart_x": 57.980645161290326,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 7.3393
+  },
+  {
+    "date": "1/20/26",
+    "day": 4,
+    "height_px": 64.0,
+    "chart_x": 66.72258064516129,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 7.3393
+  },
+  {
+    "date": "1/21/26",
+    "day": 5,
+    "height_px": 57.0,
+    "chart_x": 75.46451612903226,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 6.5366
+  },
+  {
+    "date": "1/22/26",
+    "day": 6,
+    "height_px": 125.0,
+    "chart_x": 84.20645161290324,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 14.3346
+  },
+  {
+    "date": "1/23/26",
+    "day": 7,
+    "height_px": 76.0,
+    "chart_x": 92.9483870967742,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 8.7154
+  },
+  {
+    "date": "1/24/26",
+    "day": 8,
+    "height_px": 105.0,
+    "chart_x": 101.69032258064516,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 12.041
+  },
+  {
+    "date": "1/25/26",
+    "day": 9,
+    "height_px": 116.0,
+    "chart_x": 110.43225806451613,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 13.3025
+  },
+  {
+    "date": "1/26/26",
+    "day": 10,
+    "height_px": 69.0,
+    "chart_x": 119.17419354838711,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 7.9127
+  },
+  {
+    "date": "1/27/26",
+    "day": 11,
+    "height_px": 106.0,
+    "chart_x": 127.91612903225807,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 12.1557
+  },
+  {
+    "date": "1/28/26",
+    "day": 12,
+    "height_px": 52.0,
+    "chart_x": 136.65806451612903,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 5.9632
+  },
+  {
+    "date": "1/29/26",
+    "day": 13,
+    "height_px": 62.0,
+    "chart_x": 145.4,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 7.1099
+  },
+  {
+    "date": "1/30/26",
+    "day": 14,
+    "height_px": 76.0,
+    "chart_x": 154.14193548387098,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 8.7154
+  },
+  {
+    "date": "1/31/26",
+    "day": 15,
+    "height_px": 125.0,
+    "chart_x": 162.88387096774193,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 14.3346
+  },
+  {
+    "date": "2/1/26",
+    "day": 16,
+    "height_px": 40.0,
+    "chart_x": 171.6258064516129,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 4.5871
+  },
+  {
+    "date": "2/2/26",
+    "day": 17,
+    "height_px": 60.0,
+    "chart_x": 180.36774193548388,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 6.8806
+  },
+  {
+    "date": "2/3/26",
+    "day": 18,
+    "height_px": 50.0,
+    "chart_x": 189.10967741935485,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 5.7338
+  },
+  {
+    "date": "2/4/26",
+    "day": 19,
+    "height_px": 38.0,
+    "chart_x": 197.85161290322583,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 4.3577
+  },
+  {
+    "date": "2/5/26",
+    "day": 20,
+    "height_px": 35.0,
+    "chart_x": 206.59354838709677,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 4.0137
+  },
+  {
+    "date": "2/6/26",
+    "day": 21,
+    "height_px": 27.0,
+    "chart_x": 215.33548387096775,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 3.0963
+  },
+  {
+    "date": "2/7/26",
+    "day": 22,
+    "height_px": 79.0,
+    "chart_x": 224.07741935483872,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 9.0595
+  },
+  {
+    "date": "2/8/26",
+    "day": 23,
+    "height_px": 21.0,
+    "chart_x": 232.81935483870967,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 2.4082
+  },
+  {
+    "date": "2/9/26",
+    "day": 24,
+    "height_px": 8.0,
+    "chart_x": 241.56129032258065,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 0.9174
+  },
+  {
+    "date": "2/10/26",
+    "day": 25,
+    "height_px": 11.0,
+    "chart_x": 250.30322580645162,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 1.2614
+  },
+  {
+    "date": "2/11/26",
+    "day": 26,
+    "height_px": 68.0,
+    "chart_x": 259.0451612903226,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 7.798
+  },
+  {
+    "date": "2/12/26",
+    "day": 27,
+    "height_px": 36.0,
+    "chart_x": 267.78709677419357,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 4.1284
+  },
+  {
+    "date": "2/13/26",
+    "day": 28,
+    "height_px": 77.0,
+    "chart_x": 276.5290322580645,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 8.8301
+  },
+  {
+    "date": "2/14/26",
+    "day": 29,
+    "height_px": 36.0,
+    "chart_x": 285.27096774193546,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 4.1284
+  },
+  {
+    "date": "2/15/26",
+    "day": 30,
+    "height_px": 21.0,
+    "chart_x": 294.01290322580644,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 2.4082
+  },
+  {
+    "date": "2/16/26",
+    "day": 31,
+    "height_px": 37.0,
+    "chart_x": 302.7548387096774,
+    "period": "Jan-Feb",
+    "period_order": 2,
+    "source_file": "Starlink_account_Jan-Feb.html",
+    "usage_gb": 4.243
+  },
+  {
+    "date": "2/17/26",
+    "day": 1,
+    "height_px": 32.0,
+    "chart_x": 41.87142857142857,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.5521
+  },
+  {
+    "date": "2/18/26",
+    "day": 2,
+    "height_px": 89.0,
+    "chart_x": 51.55,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 7.0982
+  },
+  {
+    "date": "2/19/26",
+    "day": 3,
+    "height_px": 48.0,
+    "chart_x": 61.22857142857143,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 3.8282
+  },
+  {
+    "date": "2/20/26",
+    "day": 4,
+    "height_px": 62.0,
+    "chart_x": 70.90714285714284,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 4.9448
+  },
+  {
+    "date": "2/21/26",
+    "day": 5,
+    "height_px": 26.0,
+    "chart_x": 80.58571428571429,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.0736
+  },
+  {
+    "date": "2/22/26",
+    "day": 6,
+    "height_px": 62.0,
+    "chart_x": 90.2642857142857,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 4.9448
+  },
+  {
+    "date": "2/23/26",
+    "day": 7,
+    "height_px": 24.0,
+    "chart_x": 99.94285714285714,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 1.9141
+  },
+  {
+    "date": "2/24/26",
+    "day": 8,
+    "height_px": 64.0,
+    "chart_x": 109.62142857142857,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 5.1043
+  },
+  {
+    "date": "2/25/26",
+    "day": 9,
+    "height_px": 43.0,
+    "chart_x": 119.3,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 3.4294
+  },
+  {
+    "date": "2/26/26",
+    "day": 10,
+    "height_px": 37.0,
+    "chart_x": 128.97857142857143,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.9509
+  },
+  {
+    "date": "2/27/26",
+    "day": 11,
+    "height_px": 50.0,
+    "chart_x": 138.65714285714284,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 3.9877
+  },
+  {
+    "date": "2/28/26",
+    "day": 12,
+    "height_px": 49.0,
+    "chart_x": 148.3357142857143,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 3.908
+  },
+  {
+    "date": "3/1/26",
+    "day": 13,
+    "height_px": 32.0,
+    "chart_x": 158.0142857142857,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.5521
+  },
+  {
+    "date": "3/2/26",
+    "day": 14,
+    "height_px": 83.0,
+    "chart_x": 167.69285714285712,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 6.6196
+  },
+  {
+    "date": "3/3/26",
+    "day": 15,
+    "height_px": 29.0,
+    "chart_x": 177.37142857142857,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.3129
+  },
+  {
+    "date": "3/4/26",
+    "day": 16,
+    "height_px": 30.0,
+    "chart_x": 187.05,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.3926
+  },
+  {
+    "date": "3/5/26",
+    "day": 17,
+    "height_px": 58.0,
+    "chart_x": 196.72857142857143,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 4.6258
+  },
+  {
+    "date": "3/6/26",
+    "day": 18,
+    "height_px": 27.0,
+    "chart_x": 206.40714285714284,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.1534
+  },
+  {
+    "date": "3/7/26",
+    "day": 19,
+    "height_px": 44.0,
+    "chart_x": 216.0857142857143,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 3.5092
+  },
+  {
+    "date": "3/8/26",
+    "day": 20,
+    "height_px": 35.0,
+    "chart_x": 225.7642857142857,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.7914
+  },
+  {
+    "date": "3/9/26",
+    "day": 21,
+    "height_px": 40.0,
+    "chart_x": 235.44285714285715,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 3.1902
+  },
+  {
+    "date": "3/10/26",
+    "day": 22,
+    "height_px": 28.0,
+    "chart_x": 245.12142857142857,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.2331
+  },
+  {
+    "date": "3/11/26",
+    "day": 23,
+    "height_px": 16.0,
+    "chart_x": 254.8,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 1.2761
+  },
+  {
+    "date": "3/12/26",
+    "day": 24,
+    "height_px": 24.0,
+    "chart_x": 264.4785714285714,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 1.9141
+  },
+  {
+    "date": "3/13/26",
+    "day": 25,
+    "height_px": 43.0,
+    "chart_x": 274.15714285714284,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 3.4294
+  },
+  {
+    "date": "3/14/26",
+    "day": 26,
+    "height_px": 11.0,
+    "chart_x": 283.8357142857143,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 0.8773
+  },
+  {
+    "date": "3/15/26",
+    "day": 27,
+    "height_px": 23.0,
+    "chart_x": 293.51428571428573,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 1.8344
+  },
+  {
+    "date": "3/16/26",
+    "day": 28,
+    "height_px": 32.0,
+    "chart_x": 303.1928571428571,
+    "period": "Feb-Mar",
+    "period_order": 3,
+    "source_file": "Starlink_account_Feb-Mar.html",
+    "usage_gb": 2.5521
+  },
+  {
+    "date": "3/17/26",
+    "day": 1,
+    "height_px": 22.0,
+    "chart_x": 41.48387096774195,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 5.8125
+  },
+  {
+    "date": "3/18/26",
+    "day": 2,
+    "height_px": 21.0,
+    "chart_x": 50.19354838709679,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 5.5483
+  },
+  {
+    "date": "3/19/26",
+    "day": 3,
+    "height_px": 23.0,
+    "chart_x": 58.90322580645163,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 6.0767
+  },
+  {
+    "date": "3/20/26",
+    "day": 4,
+    "height_px": 10.0,
+    "chart_x": 67.61290322580646,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 2.6421
+  },
+  {
+    "date": "3/21/26",
+    "day": 5,
+    "height_px": 29.0,
+    "chart_x": 76.32258064516131,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 7.662
+  },
+  {
+    "date": "3/22/26",
+    "day": 6,
+    "height_px": 49.0,
+    "chart_x": 85.03225806451614,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 12.9461
+  },
+  {
+    "date": "3/23/26",
+    "day": 7,
+    "height_px": 47.0,
+    "chart_x": 93.74193548387098,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 12.4177
+  },
+  {
+    "date": "3/24/26",
+    "day": 8,
+    "height_px": 33.0,
+    "chart_x": 102.45161290322582,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 8.7188
+  },
+  {
+    "date": "3/25/26",
+    "day": 9,
+    "height_px": 55.0,
+    "chart_x": 111.16129032258065,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 14.5313
+  },
+  {
+    "date": "3/26/26",
+    "day": 10,
+    "height_px": 41.0,
+    "chart_x": 119.87096774193549,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 10.8324
+  },
+  {
+    "date": "3/27/26",
+    "day": 11,
+    "height_px": 57.0,
+    "chart_x": 128.58064516129033,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 15.0597
+  },
+  {
+    "date": "3/28/26",
+    "day": 12,
+    "height_px": 27.0,
+    "chart_x": 137.29032258064518,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 7.1336
+  },
+  {
+    "date": "3/29/26",
+    "day": 13,
+    "height_px": 59.0,
+    "chart_x": 146.0,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 15.5882
+  },
+  {
+    "date": "3/30/26",
+    "day": 14,
+    "height_px": 52.0,
+    "chart_x": 154.70967741935485,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 13.7387
+  },
+  {
+    "date": "3/31/26",
+    "day": 15,
+    "height_px": 55.0,
+    "chart_x": 163.4193548387097,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 14.5313
+  },
+  {
+    "date": "4/1/26",
+    "day": 16,
+    "height_px": 115.0,
+    "chart_x": 172.1290322580645,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 30.3837
+  },
+  {
+    "date": "4/2/26",
+    "day": 17,
+    "height_px": 71.0,
+    "chart_x": 180.83870967741936,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 18.7586
+  },
+  {
+    "date": "4/3/26",
+    "day": 18,
+    "height_px": 87.0,
+    "chart_x": 189.5483870967742,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 22.9859
+  },
+  {
+    "date": "4/4/26",
+    "day": 19,
+    "height_px": 97.0,
+    "chart_x": 198.25806451612902,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 25.628
+  },
+  {
+    "date": "4/5/26",
+    "day": 20,
+    "height_px": 97.0,
+    "chart_x": 206.96774193548387,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 25.628
+  },
+  {
+    "date": "4/6/26",
+    "day": 21,
+    "height_px": 125.0,
+    "chart_x": 215.67741935483872,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 33.0258
+  },
+  {
+    "date": "4/7/26",
+    "day": 22,
+    "height_px": 80.0,
+    "chart_x": 224.38709677419354,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 21.1365
+  },
+  {
+    "date": "4/8/26",
+    "day": 23,
+    "height_px": 64.0,
+    "chart_x": 233.09677419354838,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 16.9092
+  },
+  {
+    "date": "4/9/26",
+    "day": 24,
+    "height_px": 64.0,
+    "chart_x": 241.80645161290323,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 16.9092
+  },
+  {
+    "date": "4/10/26",
+    "day": 25,
+    "height_px": 48.0,
+    "chart_x": 250.51612903225805,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 12.6819
+  },
+  {
+    "date": "4/11/26",
+    "day": 26,
+    "height_px": 17.0,
+    "chart_x": 259.2258064516129,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 4.4915
+  },
+  {
+    "date": "4/12/26",
+    "day": 27,
+    "height_px": 39.0,
+    "chart_x": 267.93548387096774,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 10.304
+  },
+  {
+    "date": "4/13/26",
+    "day": 28,
+    "height_px": 62.0,
+    "chart_x": 276.64516129032256,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 16.3808
+  },
+  {
+    "date": "4/14/26",
+    "day": 29,
+    "height_px": 54.0,
+    "chart_x": 285.35483870967744,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 14.2671
+  },
+  {
+    "date": "4/15/26",
+    "day": 30,
+    "height_px": 63.0,
+    "chart_x": 294.06451612903226,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 16.645
+  },
+  {
+    "date": "4/16/26",
+    "day": 31,
+    "height_px": 44.0,
+    "chart_x": 302.7741935483871,
+    "period": "Mar-Apr",
+    "period_order": 4,
+    "source_file": "Starlink_account_Mar-Apr.html",
+    "usage_gb": 11.6251
+  },
+  {
+    "date": "4/17/26",
+    "day": 1,
+    "height_px": 99.0,
+    "chart_x": 41.57333333333332,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 22.8347
+  },
+  {
+    "date": "4/18/26",
+    "day": 2,
+    "height_px": 80.0,
+    "chart_x": 50.50666666666666,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 18.4523
+  },
+  {
+    "date": "4/19/26",
+    "day": 3,
+    "height_px": 41.0,
+    "chart_x": 59.43999999999999,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 9.4568
+  },
+  {
+    "date": "4/20/26",
+    "day": 4,
+    "height_px": 71.0,
+    "chart_x": 68.37333333333332,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 16.3764
+  },
+  {
+    "date": "4/21/26",
+    "day": 5,
+    "height_px": 61.0,
+    "chart_x": 77.30666666666666,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 14.0699
+  },
+  {
+    "date": "4/22/26",
+    "day": 6,
+    "height_px": 75.0,
+    "chart_x": 86.24,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 17.299
+  },
+  {
+    "date": "4/23/26",
+    "day": 7,
+    "height_px": 70.0,
+    "chart_x": 95.17333333333332,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 16.1457
+  },
+  {
+    "date": "4/24/26",
+    "day": 8,
+    "height_px": 85.0,
+    "chart_x": 104.10666666666665,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 19.6055
+  },
+  {
+    "date": "4/25/26",
+    "day": 9,
+    "height_px": 71.0,
+    "chart_x": 113.03999999999999,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 16.3764
+  },
+  {
+    "date": "4/26/26",
+    "day": 10,
+    "height_px": 89.0,
+    "chart_x": 121.97333333333333,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 20.5281
+  },
+  {
+    "date": "4/27/26",
+    "day": 11,
+    "height_px": 53.0,
+    "chart_x": 130.90666666666667,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 12.2246
+  },
+  {
+    "date": "4/28/26",
+    "day": 12,
+    "height_px": 57.0,
+    "chart_x": 139.83999999999997,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 13.1472
+  },
+  {
+    "date": "4/29/26",
+    "day": 13,
+    "height_px": 61.0,
+    "chart_x": 148.7733333333333,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 14.0699
+  },
+  {
+    "date": "4/30/26",
+    "day": 14,
+    "height_px": 42.0,
+    "chart_x": 157.70666666666665,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 9.6874
+  },
+  {
+    "date": "5/1/26",
+    "day": 15,
+    "height_px": 52.0,
+    "chart_x": 166.64,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 11.994
+  },
+  {
+    "date": "5/2/26",
+    "day": 16,
+    "height_px": 63.0,
+    "chart_x": 175.57333333333332,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 14.5312
+  },
+  {
+    "date": "5/3/26",
+    "day": 17,
+    "height_px": 56.0,
+    "chart_x": 184.50666666666666,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 12.9166
+  },
+  {
+    "date": "5/4/26",
+    "day": 18,
+    "height_px": 55.0,
+    "chart_x": 193.44,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 12.6859
+  },
+  {
+    "date": "5/5/26",
+    "day": 19,
+    "height_px": 31.0,
+    "chart_x": 202.37333333333333,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 7.1503
+  },
+  {
+    "date": "5/6/26",
+    "day": 20,
+    "height_px": 37.0,
+    "chart_x": 211.30666666666667,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 8.5342
+  },
+  {
+    "date": "5/7/26",
+    "day": 21,
+    "height_px": 84.0,
+    "chart_x": 220.24,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 19.3749
+  },
+  {
+    "date": "5/8/26",
+    "day": 22,
+    "height_px": 67.0,
+    "chart_x": 229.17333333333332,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 15.4538
+  },
+  {
+    "date": "5/9/26",
+    "day": 23,
+    "height_px": 59.0,
+    "chart_x": 238.10666666666665,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 13.6085
+  },
+  {
+    "date": "5/10/26",
+    "day": 24,
+    "height_px": 21.0,
+    "chart_x": 247.04,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 4.8437
+  },
+  {
+    "date": "5/11/26",
+    "day": 25,
+    "height_px": 75.0,
+    "chart_x": 255.97333333333333,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 17.299
+  },
+  {
+    "date": "5/12/26",
+    "day": 26,
+    "height_px": 94.0,
+    "chart_x": 264.90666666666664,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 21.6814
+  },
+  {
+    "date": "5/13/26",
+    "day": 27,
+    "height_px": 93.0,
+    "chart_x": 273.84000000000003,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 21.4508
+  },
+  {
+    "date": "5/14/26",
+    "day": 28,
+    "height_px": 26.0,
+    "chart_x": 282.7733333333333,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 5.997
+  },
+  {
+    "date": "5/15/26",
+    "day": 29,
+    "height_px": 97.0,
+    "chart_x": 291.70666666666665,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 22.3734
+  },
+  {
+    "date": "5/16/26",
+    "day": 30,
+    "height_px": 125.0,
+    "chart_x": 300.64,
+    "period": "Apr-May",
+    "period_order": 5,
+    "source_file": "Starlink_account_Apr-May.html",
+    "usage_gb": 28.8317
+  },
+  {
+    "date": "5/17/26",
+    "day": 1,
+    "height_px": 125.0,
+    "chart_x": 42.445161290322574,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 45.2432
+  },
+  {
+    "date": "5/18/26",
+    "day": 2,
+    "height_px": 27.0,
+    "chart_x": 51.05806451612902,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 9.7725
+  },
+  {
+    "date": "5/19/26",
+    "day": 3,
+    "height_px": 44.0,
+    "chart_x": 59.67096774193548,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 15.9256
+  },
+  {
+    "date": "5/20/26",
+    "day": 4,
+    "height_px": 50.0,
+    "chart_x": 68.28387096774193,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 18.0973
+  },
+  {
+    "date": "5/21/26",
+    "day": 5,
+    "height_px": 67.0,
+    "chart_x": 76.89677419354838,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 24.2504
+  },
+  {
+    "date": "5/22/26",
+    "day": 6,
+    "height_px": 86.0,
+    "chart_x": 85.50967741935483,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 31.1273
+  },
+  {
+    "date": "5/23/26",
+    "day": 7,
+    "height_px": 49.0,
+    "chart_x": 94.12258064516129,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 17.7353
+  },
+  {
+    "date": "5/24/26",
+    "day": 8,
+    "height_px": 60.0,
+    "chart_x": 102.73548387096774,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 21.7167
+  },
+  {
+    "date": "5/25/26",
+    "day": 9,
+    "height_px": 22.0,
+    "chart_x": 111.34838709677419,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 7.9628
+  },
+  {
+    "date": "5/26/26",
+    "day": 10,
+    "height_px": 26.0,
+    "chart_x": 119.96129032258064,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 9.4106
+  },
+  {
+    "date": "5/27/26",
+    "day": 11,
+    "height_px": 46.0,
+    "chart_x": 128.5741935483871,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 16.6495
+  },
+  {
+    "date": "5/28/26",
+    "day": 12,
+    "height_px": 58.0,
+    "chart_x": 137.18709677419355,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 20.9928
+  },
+  {
+    "date": "5/29/26",
+    "day": 13,
+    "height_px": 39.0,
+    "chart_x": 145.8,
+    "period": "May-Jun",
+    "period_order": 6,
+    "source_file": "Starlink_account_May-Jun.html",
+    "usage_gb": 14.1159
+  }
+];
+    const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+    const barGrid = document.getElementById('barGrid');
+    const usageTable = document.getElementById('usageTable');
+    const monthSelector = document.getElementById('monthSelector');
+    const selectedRange = document.getElementById('selectedRange');
+    const availableMonths = document.getElementById('availableMonths');
+    const maxValue = Math.max(...rows.map(r => r.usage_gb));
+
+    function renderBars() {
+      barGrid.innerHTML = '';
+      rows.forEach(row => {
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.height = `${(row.usage_gb / maxValue) * 100}%`;
+        const label = document.createElement('span');
+        label.textContent = `${row.day}: ${row.usage_gb.toFixed(2)} GB`;
+        bar.appendChild(label);
+        barGrid.appendChild(bar);
+      });
+    }
+
+    function renderTable() {
+      usageTable.innerHTML = '';
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${row.day}</td><td>${row.usage_gb.toFixed(4)}</td><td>${row.height_px}</td>`;
+        usageTable.appendChild(tr);
+      });
+    }
+
+    function renderMonthButtons() {
+      monthSelector.innerHTML = '';
+      const billingRanges = {
+        Nov: 'Nov 17 - Dec 16',
+        Dec: 'Dec 17 - Jan 16',
+        Jan: 'Jan 17 - Feb 16',
+        Feb: 'Feb 17 - Mar 16',
+        Mar: 'Mar 17 - Apr 16',
+        May: 'May 17 - Jun 16'
+      };
+      months.forEach((month, index) => {
+        const button = document.createElement('button');
+        button.className = 'month-button';
+        button.type = 'button';
+        button.textContent = month;
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.month-button').forEach(btn => btn.classList.remove('active'));
+          button.classList.add('active');
+          const rangeLabel = billingRanges[month] || `No mapped range for ${month}`;
+          selectedRange.innerHTML = `Selected billing range: <strong>${rangeLabel}</strong>`;
+        });
+        if (index === 0) {
+          button.classList.add('active');
+          selectedRange.innerHTML = `Selected billing range: <strong>${billingRanges[month] || 'Unknown'}</strong>`;
+        }
+        monthSelector.appendChild(button);
+      });
+    }
+
+    function renderAvailableMonths() {
+      if (months.length === 0) {
+        availableMonths.textContent = 'None found in snapshot';
+      } else {
+        availableMonths.textContent = months.join(', ');
+      }
+    }
+
+    renderBars();
+    renderTable();
+    renderMonthButtons();
+    renderAvailableMonths();
+  </script>
+</body>
+</html>
